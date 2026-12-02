@@ -22,13 +22,14 @@ bool setup_security(BFSecurityLevel *security, uint8_t level) {
   security->level = level;
 
   switch (level) {
+#ifndef __EMSCRIPTEN__
+  // The WASM build has only a C SHA-256 (sha_wasm.c), so only level 3.
   case 1:
     security->n_p = 512;
     security->n_q = 160;
     security->hashlen = SHA_DIGEST_LENGTH;
     security->hashfcn = SHA1;
     break;
-#ifndef __EMSCRIPTEN__
   case 2:
     security->n_p = 1024;
     security->n_q = 224;
@@ -42,6 +43,7 @@ bool setup_security(BFSecurityLevel *security, uint8_t level) {
     security->hashlen = SHA256_DIGEST_LENGTH;
     security->hashfcn = SHA256;
     break;
+#ifndef __EMSCRIPTEN__
   case 4:
     security->n_p = 3840;
     security->n_q = 384;
@@ -54,6 +56,7 @@ bool setup_security(BFSecurityLevel *security, uint8_t level) {
     security->hashlen = SHA512_DIGEST_LENGTH;
     security->hashfcn = SHA512;
     break;
+#endif
   default:
     return false;
   }
