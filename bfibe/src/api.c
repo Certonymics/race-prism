@@ -136,7 +136,7 @@ void *decrypt_ibe(void *system, void *key, void *ciphertext, int ciphertext_len,
     element_t* private_key = (element_t *)key;
 
     BFMessage msg;
-    if(!bf_message_from_bytes((uint8_t*)ciphertext, params, &msg)) {
+    if(ciphertext_len < 0 || !bf_message_from_bytes((uint8_t*)ciphertext, (size_t)ciphertext_len, params, &msg)) {
         return NULL;
     }
 
@@ -144,6 +144,7 @@ void *decrypt_ibe(void *system, void *key, void *ciphertext, int ciphertext_len,
     bf_decrypt(msg_bytes, params, *private_key, &msg);
     *out_length = msg.length;
 
+    element_clear(msg.U);
     free(msg.V);
     free(msg.W);
 
