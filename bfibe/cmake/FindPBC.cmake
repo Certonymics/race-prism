@@ -10,6 +10,12 @@
 
 include(ExternalProject)
 
+# PBC publishes no hash or signature. This is the hash of the tarball as
+# downloaded on 2026-12-02; Homebrew's formula and Arch's AUR package for
+# pbc 1.0.0 carry the same hash, and the 2026-12-02 security review found the
+# copies in earlier build directories identical.
+set(PBC_SHA256 18275a367283077bafe35f443200499e3b19c4a3754953da2a1b2f0d6b5922dc)
+
 if(NOT GMP_ROOT)
     message(FATAL_ERROR "GMP_ROOT is not set. Please set GMP_ROOT to the GMP installation root directory.")
 endif()
@@ -36,6 +42,7 @@ if(IOS)
     endif()
     ExternalProject_Add(pbc_external
         URL https://crypto.stanford.edu/pbc/files/pbc-1.0.0.tar.gz
+        URL_HASH SHA256=${PBC_SHA256}
         ${TIMESTAMP_OPTION}
         PREFIX ${CMAKE_BINARY_DIR}/external/pbc
         DEPENDS gmp_external
@@ -47,7 +54,7 @@ if(IOS)
             --disable-shared
             --enable-static
             "CC=${CMAKE_C_COMPILER} -arch arm64 -isysroot ${CMAKE_OSX_SYSROOT} ${IOS_VERSION_FLAG} -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h"
-            "CFLAGS=-I${GMP_ROOT}/include"
+            "CFLAGS=${BFIBE_DEP_CFLAGS} -I${GMP_ROOT}/include"
             "CPPFLAGS=-I${GMP_ROOT}/include"
             "LDFLAGS=-arch arm64 -L${GMP_ROOT}/lib -isysroot ${CMAKE_OSX_SYSROOT}"
             LIBS=-lgmp
@@ -67,6 +74,7 @@ if(IOS)
 elseif(ANDROID)
     ExternalProject_Add(pbc_external
         URL https://crypto.stanford.edu/pbc/files/pbc-1.0.0.tar.gz
+        URL_HASH SHA256=${PBC_SHA256}
         PREFIX ${CMAKE_BINARY_DIR}/external/pbc
         BUILD_BYPRODUCTS ${CMAKE_BINARY_DIR}/external/pbc/lib/libpbc.a
         DEPENDS gmp_external
@@ -80,7 +88,7 @@ elseif(ANDROID)
             "AR=${CMAKE_AR}"
             "RANLIB=${CMAKE_RANLIB}"
             "STRIP=${CMAKE_STRIP}"
-            "CFLAGS=-I${GMP_ROOT}/include -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h --target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT}"
+            "CFLAGS=${BFIBE_DEP_CFLAGS} -I${GMP_ROOT}/include -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h --target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT}"
             "CPPFLAGS=-I${GMP_ROOT}/include -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h --target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT}" # Required for .y files (e.g. pbc/parser.y)
             "LDFLAGS=-L${GMP_ROOT}/lib --target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT}"
             LIBS=-lgmp
@@ -100,6 +108,7 @@ elseif(ANDROID)
 elseif(EMSCRIPTEN)
     ExternalProject_Add(pbc_external
         URL https://crypto.stanford.edu/pbc/files/pbc-1.0.0.tar.gz
+        URL_HASH SHA256=${PBC_SHA256}
         PREFIX ${CMAKE_BINARY_DIR}/external/pbc
         DEPENDS gmp_external
         CONFIGURE_COMMAND emconfigure ./configure
@@ -107,7 +116,7 @@ elseif(EMSCRIPTEN)
             --host=wasm32-unknown-emscripten
             --disable-shared
             --enable-static
-            "CFLAGS=-I${GMP_ROOT}/include"
+            "CFLAGS=${BFIBE_DEP_CFLAGS} -I${GMP_ROOT}/include"
             "CPPFLAGS=-I${GMP_ROOT}/include" # Required for .y files (e.g. pbc/parser.y)
             "LDFLAGS=-L${GMP_ROOT}/lib"
             LIBS=-lgmp

@@ -51,6 +51,16 @@ endif()
 # set(JAVA_AWT_INCLUDE_PATH NotNeeded)
 # find_package(JNI REQUIRED)
 
+# Compiler flags for the autoconf builds of GMP and PBC. Without them those
+# builds get no optimisation at all, because setting CFLAGS replaces
+# autoconf's default -g -O2. Cross builds only; native builds use the
+# system's libraries. (OpenSSL's own Configure already builds with -O3.)
+if(EMSCRIPTEN)
+  set(BFIBE_DEP_CFLAGS "-O2")
+else()
+  set(BFIBE_DEP_CFLAGS "-O2 -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2")
+endif()
+
 find_package(GMP REQUIRED)
 find_package(PBC REQUIRED)
 
@@ -61,17 +71,37 @@ if(IOS OR ANDROID)
   elseif(IOS)
     set(CROSS ON)
     set(CROSS_TARGET $<IF:$<BOOL:${IOS_SIMULATOR}>,iossimulator-arm64-xcrun,ios64-xcrun>)
+    # OpenSSL's iOS targets set no deployment target, so without this
+    # libcrypto is built for the SDK's own iOS version, not the 12.0 that
+    # GMP, PBC and the library use (and that the app's bundle declares).
+    if(IOS_SIMULATOR)
+      set(OPENSSL_PARAMS "-mios-simulator-version-min=12.0")
+    else()
+      set(OPENSSL_PARAMS "-mios-version-min=12.0")
+    endif()
   endif()
 
-  # Build OpenSSL from source for cross compilation
+  # Build OpenSSL from source for cross compilation.
+  #
+  # openssl-cmake is pinned to a commit (its v3.6 branch head on 2026-12-02,
+  # "Update to OpenSSL 3.6.5"); the repository has no tags. It downloads
+  # OpenSSL from mirror.viaduck.org, so the patch step points it at the
+  # OpenSSL project's own GitHub release instead, and OPENSSL_BUILD_HASH makes
+  # it check the tarball. The hash is the one OpenSSL publishes (identical on
+  # GitHub and openssl.org), and the tarball's PGP signature verifies against
+  # the OpenSSL release key B146 647E 45A7 B339 47AB 226B 2A2C 87D1 6169 2D40.
   include(FetchContent)
   FetchContent_Declare(
     openssl-cmake
     GIT_REPOSITORY https://github.com/viaduck/openssl-cmake.git
-    GIT_TAG v3.6
+    GIT_TAG c947a662cf0a8a19648d50e1b46c405f48267577
+    PATCH_COMMAND ${CMAKE_COMMAND}
+      -DFILE=<SOURCE_DIR>/cmake/BuildOpenSSL.cmake
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenSSLFromGitHub.cmake
   )
   set(BUILD_OPENSSL ON)
-  set(OPENSSL_BUILD_VERSION "3.6.0")
+  set(OPENSSL_BUILD_VERSION "3.6.5")
+  set(OPENSSL_BUILD_HASH "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98")
   FetchContent_MakeAvailable(openssl-cmake)
 elseif(NOT EMSCRIPTEN)
   find_package(OpenSSL REQUIRED)
