@@ -118,7 +118,8 @@ bool bf_decrypt(uint8_t *output, BFPublicParameters *params,
 /*
  * Export and import the public parameters to/from a file/string.
  *
- * bf_params_from_file reads at most 8 KB and accepts only the exact format
+ * bf_params_from_file reads at most 2 * n_p + 1024 bytes for the stated
+ * level (16 KB at level 5) and accepts only the exact format
  * bf_params_to_file writes for a type A pairing, with parameters of the
  * shape pbc_param_init_a_gen produces for the stated security level, and P
  * and P_pub non-zero points of order r. On success the caller owns every

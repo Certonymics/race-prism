@@ -36,16 +36,23 @@ typedef struct {
   mpz_t h;
 } * bf_a_param_ptr;
 
-/* Upper bound on the whole serialised parameter text. A genuine level-3
- * text is about 2.9 KB. */
-#define BF_PARAMS_TEXT_MAX 8192
+/*
+ * Upper bound on the serialised parameter text for a level whose field has
+ * n_p bits. The text is about 1.9 bytes per bit of n_p (measured: 1,025
+ * bytes at level 1, 2,890 at level 3, 7,084 at level 4, 14,042 at level 5),
+ * so 2 * n_p + 1024 leaves at least 1 KB of headroom at every level.
+ * BF_PARAMS_TEXT_MAX is that bound for the largest level, n_p = 7680.
+ */
+#define BF_PARAMS_TEXT_MAX_FOR(n_p) (2 * (size_t)(n_p) + 1024)
+#define BF_PARAMS_TEXT_MAX BF_PARAMS_TEXT_MAX_FOR(7680)
 
 /* Miller-Rabin rounds for the primality checks on r and q. */
 #define BF_PRIME_REPS 25
 
 /*
  * Read the whole stream into a NUL-terminated heap buffer of at most
- * BF_PARAMS_TEXT_MAX bytes. Returns NULL if the stream is longer.
+ * BF_PARAMS_TEXT_MAX bytes. Returns NULL if the stream is longer. The
+ * tighter bound for the stated level is checked once the level is read.
  */
 static char *read_bounded(FILE *in, size_t *len_out) {
   char *buf = malloc(BF_PARAMS_TEXT_MAX + 2);
@@ -271,7 +278,8 @@ bool bf_params_from_file(FILE *in, BFPublicParameters *params) {
   }
   unsigned long level = strtoul(level_line + prefix_len, NULL, 10);
   if (level > UINT8_MAX ||
-      !setup_security(&(params->security), (uint8_t)level)) {
+      !setup_security(&(params->security), (uint8_t)level) ||
+      text_len > BF_PARAMS_TEXT_MAX_FOR(params->security.n_p)) {
     goto out;
   }
 
