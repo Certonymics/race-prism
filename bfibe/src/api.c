@@ -10,6 +10,9 @@ const int BIGINT_STRING_BASE = 36;
 
 BFPublicParameters *copy_params(BFPublicParameters *params) {
     char *param_str = format_system_params(params);
+    if (param_str == NULL) {
+        return NULL;
+    }
     BFPublicParameters *params_result = parse_system_params(param_str);
     free(param_str);
     return params_result;
@@ -29,6 +32,11 @@ void generate_system(int security_level, void** system_out, void**secret_out) {
 void generate_shard(void *base_system, void **system_out, void **secret_out) {
     BFPublicParameters *params = (BFPublicParameters *)base_system;
     BFPublicParameters *params_out = copy_params(params);
+    if (params_out == NULL) {
+        *system_out = NULL;
+        *secret_out = NULL;
+        return;
+    }
 
     mpz_t *s = calloc(1, sizeof(*s));
     mpz_init(*s);
@@ -69,8 +77,19 @@ char *format_system_params(void* system) {
 }
 
 void *parse_system_params(const char* param_string) {
+    // On failure bf_params_from_string leaves nothing initialised, so the
+    // struct must not reach element_clear or pairing_pp_clear.
+    if (param_string == NULL) {
+        return NULL;
+    }
     BFPublicParameters *params = calloc(1, sizeof(*params));
-    bf_params_from_string((uint8_t *)param_string, params);
+    if (params == NULL) {
+        return NULL;
+    }
+    if (!bf_params_from_string((uint8_t *)param_string, params)) {
+        free(params);
+        return NULL;
+    }
     return params;
 }
 
