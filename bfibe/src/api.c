@@ -181,6 +181,9 @@ void *add_public(void *system1, void *system2) {
     // TODO also check if we're using the same elliptic curve
 
     BFPublicParameters *params_result = copy_params(params1);
+    if (params_result == NULL) {
+        return NULL;
+    }
     pairing_pp_clear(params_result->P_pub_precomp);
 
     element_add(params_result->P_pub, params1->P_pub, params2->P_pub);
