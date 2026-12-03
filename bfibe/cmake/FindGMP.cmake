@@ -38,7 +38,7 @@ if(IOS OR ANDROID OR EMSCRIPTEN)
         set(IOS_VERSION_FLAG $<IF:$<BOOL:${IOS_SIMULATOR}>,-mios-simulator-version-min=12.0,-mios-version-min=12.0>)
         set(GMP_ENV
             CC=${CMAKE_C_COMPILER}
-            "CFLAGS=-arch arm64 -isysroot ${CMAKE_OSX_SYSROOT} ${IOS_VERSION_FLAG} -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h"
+            "CFLAGS=${BFIBE_DEP_CFLAGS} -arch arm64 -isysroot ${CMAKE_OSX_SYSROOT} ${IOS_VERSION_FLAG} -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h"
         )
     elseif(ANDROID)
         set(CONFIGURE_COMMAND ./configure)
@@ -55,7 +55,7 @@ if(IOS OR ANDROID OR EMSCRIPTEN)
             AR=${CMAKE_AR}
             RANLIB=${CMAKE_RANLIB}
             STRIP=${CMAKE_STRIP}
-            "CFLAGS=-include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h --target=${CMAKE_C_COMPILER_TARGET}"
+            "CFLAGS=${BFIBE_DEP_CFLAGS} -include ${CMAKE_CURRENT_SOURCE_DIR}/include/gmp_rename.h --target=${CMAKE_C_COMPILER_TARGET}"
         )
     elseif(EMSCRIPTEN)
         set(CONFIGURE_COMMAND emconfigure ./configure)
@@ -67,14 +67,23 @@ if(IOS OR ANDROID OR EMSCRIPTEN)
         )
         set(GMP_ENV
             CC_FOR_BUILD=cc
+            "CFLAGS=${BFIBE_DEP_CFLAGS}"
         )
     endif()
     set(TIMESTAMP_OPTION "")
     if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.24")
         set(TIMESTAMP_OPTION DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
     endif()
+    # The hash is that of the official release: the tarball's signature
+    # (gmp-6.3.0.tar.xz.sig) verifies against Niels Möller's key
+    # 343C 2FF0 FBEE 5EC2 EDBE F399 F359 9FF8 28C6 7298, the key gmplib.org
+    # names for GMP releases, and Homebrew's formula has the same hash.
+    # gmplib.org often cuts downloads short; GNU's server has the same file
+    # and is tried next (the hash applies to either).
     ExternalProject_Add(gmp_external
         URL https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz
+            https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz
+        URL_HASH SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
         ${TIMESTAMP_OPTION}
         PREFIX ${GMP_PREFIX} 
         BUILD_BYPRODUCTS ${GMP_PREFIX}/lib/libgmp.a
