@@ -78,8 +78,11 @@ if(IOS OR ANDROID OR EMSCRIPTEN)
     # (gmp-6.3.0.tar.xz.sig) verifies against Niels Möller's key
     # 343C 2FF0 FBEE 5EC2 EDBE F399 F359 9FF8 28C6 7298, the key gmplib.org
     # names for GMP releases, and Homebrew's formula has the same hash.
+    # gmplib.org often cuts downloads short; GNU's server has the same file
+    # and is tried next (the hash applies to either).
     ExternalProject_Add(gmp_external
         URL https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz
+            https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz
         URL_HASH SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
         ${TIMESTAMP_OPTION}
         PREFIX ${GMP_PREFIX} 
