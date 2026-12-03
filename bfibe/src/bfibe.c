@@ -7,6 +7,7 @@
 
 #include "hash.h"
 #include "security.h"
+#include "wipe.h"
 #ifdef __EMSCRIPTEN__
 #include <unistd.h>
 #else
@@ -116,12 +117,21 @@ void bf_generate_private_key(element_t private_key, BFPublicParameters *params,
 
 BFMessage *bf_encrypt(BFPublicParameters *params, element_t public_key,
                       uint8_t *m, size_t len) {
-  BFMessage *message = calloc(1, sizeof(*message));
-  message->length = len;
-
   // Step 1
   size_t hlen = params->security.hashlen;
   HashFn hashfcn = params->security.hashfcn;
+
+  BFMessage *message = calloc(1, sizeof(*message));
+  if (message == NULL) {
+    return NULL;
+  }
+  message->length = len;
+  message->V = calloc(hlen, sizeof(uint8_t));
+  message->W = calloc(len ? len : 1, sizeof(uint8_t));
+  if (message->V == NULL || message->W == NULL) {
+    bf_message_free(message);
+    return NULL;
+  }
 
   // Step 2 is done for us
 
@@ -133,13 +143,18 @@ BFMessage *bf_encrypt(BFPublicParameters *params, element_t public_key,
   while (remaining > 0) {
     size_t chunk = remaining > 256 ? 256 : remaining;
     if (getentropy(offset, chunk) != 0) {
+      bf_memzero(rho, hlen);
+      bf_message_free(message);
       return NULL;
     }
     remaining -= chunk;
     offset += chunk;
   }
 #else
-  if (!RAND_bytes(rho, hlen)) {
+  // RAND_bytes returns 1 on success, and 0 or -1 on failure.
+  if (RAND_bytes(rho, (int)hlen) != 1) {
+    bf_memzero(rho, hlen);
+    bf_message_free(message);
     return NULL;
   }
 #endif
@@ -172,21 +187,23 @@ BFMessage *bf_encrypt(BFPublicParameters *params, element_t public_key,
   element_to_bytes(z, theta);
 
   // Steps 10-11
-  message->V = calloc(hlen, sizeof(uint8_t));
   hashfcn(z, zlen, message->V);
   for (size_t i = 0; i < hlen; i++) {
     message->V[i] = message->V[i] ^ rho[i];
   }
 
   // Step 12
-  message->W = calloc(len, sizeof(uint8_t));
   hash_to_bytes(message->W, params, len, rho, hlen);
   for (size_t i = 0; i < len; i++) {
     message->W[i] = message->W[i] ^ m[i];
   }
 
+  bf_memzero(rho, hlen);
+  bf_memzero(t, hlen);
+  bf_memzero(rho_t, 2 * hlen);
+  bf_memzero(z, zlen);
   element_clear(theta);
-  mpz_clear(l);
+  bf_mpz_wipe_clear(l);
 
   return message;
 }
@@ -246,17 +263,24 @@ bool bf_decrypt(uint8_t *output, BFPublicParameters *params,
   if (element_cmp(message->U, lP)) {
     // Check failed
     retval = false;
-    memset(output, 0, message->length);
+    bf_memzero(output, message->length);
   }
 
+  bf_memzero(z, zlen);
+  bf_memzero(w, hlen);
+  bf_memzero(t, hlen);
+  bf_memzero(rho_t, 2 * hlen);
   element_clear(theta);
   element_clear(lP);
-  mpz_clear(l);
+  bf_mpz_wipe_clear(l);
   return retval;
 }
 
 /* Frees the memory allocated for a message. */
 void bf_message_free(BFMessage *msg) {
+  if (msg == NULL) {
+    return;
+  }
   free(msg->V);
   free(msg->W);
   free(msg);

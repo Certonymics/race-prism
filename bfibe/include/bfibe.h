@@ -103,6 +103,7 @@ void bf_generate_private_key(element_t private_key, BFPublicParameters *params,
  * Allocates and encrypts a message.
  * Should only be used to encrypt session keys.
  * len should contain the length of m in bytes.
+ * Returns NULL if randomness or allocation fails.
  */
 BFMessage *bf_encrypt(BFPublicParameters *params, element_t public_key,
                       uint8_t *m, size_t len);
@@ -116,6 +117,13 @@ bool bf_decrypt(uint8_t *output, BFPublicParameters *params,
 
 /*
  * Export and import the public parameters to/from a file/string.
+ *
+ * bf_params_from_file reads at most 2 * n_p + 1024 bytes for the stated
+ * level (16 KB at level 5) and accepts only the exact format
+ * bf_params_to_file writes for a type A pairing, with parameters of the
+ * shape pbc_param_init_a_gen produces for the stated security level, and P
+ * and P_pub non-zero points of order r. On success the caller owns every
+ * field; on failure nothing is left initialised.
  */
 void bf_params_to_file(FILE *out, BFPublicParameters *params);
 bool bf_params_from_file(FILE *in, BFPublicParameters *params);
@@ -133,7 +141,7 @@ bool bf_message_from_string(uint8_t *in, BFPublicParameters *params,
                             BFMessage *msg);
 size_t bf_message_to_bytes(uint8_t **out, BFPublicParameters *params,
                            BFMessage *msg);
-bool bf_message_from_bytes(uint8_t *in, BFPublicParameters *params,
-                           BFMessage *msg);
+bool bf_message_from_bytes(uint8_t *in, size_t in_len,
+                           BFPublicParameters *params, BFMessage *msg);
 
 void bf_message_free(BFMessage *msg);

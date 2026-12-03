@@ -136,7 +136,9 @@ JNICALL Java_com_sri_csl_prism_crypto_BonehFranklin_decryptIBE(
     jbyte *cipherBytes = (*env)->GetByteArrayElements(env, cipherText, NULL);
 
     BFMessage msg;
-    if (!bf_message_from_bytes((uint8_t *)cipherBytes, params, &msg)) {
+    jsize cipherLength = (*env)->GetArrayLength(env, cipherText);
+    if (cipherLength < 0 ||
+        !bf_message_from_bytes((uint8_t *)cipherBytes, (size_t)cipherLength, params, &msg)) {
         (*env)->ReleaseByteArrayElements(env, cipherText, cipherBytes, JNI_ABORT);
         return NULL;
     }
@@ -147,6 +149,7 @@ JNICALL Java_com_sri_csl_prism_crypto_BonehFranklin_decryptIBE(
     jbyteArray retval = (*env)->NewByteArray(env, msg.length);
     (*env)->SetByteArrayRegion(env, retval, 0, msg.length, (jbyte*)msgBytes);
 
+    element_clear(msg.U);
     free(msg.V);
     free(msg.W);
     (*env)->ReleaseByteArrayElements(env, cipherText, cipherBytes, JNI_ABORT);

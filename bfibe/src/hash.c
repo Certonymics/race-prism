@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "bfibe.h"
+#include "wipe.h"
 
 /*
  * Hashes to a point on the curve defined by params.
@@ -51,7 +52,11 @@ void hash_to_range(mpz_t result, BFPublicParameters *params, void *input,
   }
 
   mpz_mod(result, v, q);
-  mpz_clears(v, vmul, a, NULL);
+  bf_memzero(h, hlen);
+  bf_memzero(t, tlen);
+  bf_mpz_wipe_clear(v);
+  bf_mpz_wipe_clear(a);
+  mpz_clear(vmul);
 }
 
 /*
@@ -94,4 +99,9 @@ void hash_to_bytes(uint8_t *result, BFPublicParameters *params, size_t outlen,
       remaining = 0;
     }
   }
+
+  bf_memzero(K, hlen);
+  bf_memzero(h, hlen);
+  bf_memzero(r, hlen);
+  bf_memzero(h_K, 2 * hlen);
 }
