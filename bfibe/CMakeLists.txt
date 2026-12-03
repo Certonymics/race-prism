@@ -83,8 +83,9 @@ if(IOS OR ANDROID)
 
   # Build OpenSSL from source for cross compilation.
   #
-  # openssl-cmake is pinned to a commit (its v3.6 branch head on 2026-12-02,
-  # "Update to OpenSSL 3.6.5"); the repository has no tags. It downloads
+  # OpenSSL 3.5 is the LTS line (supported to 2030-04-08); 3.6 reached end
+  # of life on 2026-11-01. openssl-cmake is pinned to a commit (its v3.5
+  # branch head on 2026-12-03); the repository has no tags. It downloads
   # OpenSSL from mirror.viaduck.org, so the patch step points it at the
   # OpenSSL project's own GitHub release instead, and OPENSSL_BUILD_HASH makes
   # it check the tarball. The hash is the one OpenSSL publishes (identical on
@@ -94,14 +95,14 @@ if(IOS OR ANDROID)
   FetchContent_Declare(
     openssl-cmake
     GIT_REPOSITORY https://github.com/viaduck/openssl-cmake.git
-    GIT_TAG c947a662cf0a8a19648d50e1b46c405f48267577
+    GIT_TAG 6d06668e16b255c099eaf7c694b6de39e3c9ecc7
     PATCH_COMMAND ${CMAKE_COMMAND}
       -DFILE=<SOURCE_DIR>/cmake/BuildOpenSSL.cmake
       -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenSSLFromGitHub.cmake
   )
   set(BUILD_OPENSSL ON)
-  set(OPENSSL_BUILD_VERSION "3.6.5")
-  set(OPENSSL_BUILD_HASH "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98")
+  set(OPENSSL_BUILD_VERSION "3.5.10")
+  set(OPENSSL_BUILD_HASH "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03")
   FetchContent_MakeAvailable(openssl-cmake)
 elseif(NOT EMSCRIPTEN)
   find_package(OpenSSL REQUIRED)
